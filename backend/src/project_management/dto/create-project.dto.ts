@@ -4,7 +4,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsNumber,
-  IsDateString,
 } from 'class-validator';
 
 export class CreateProjectDto {
@@ -29,10 +28,6 @@ export class CreateProjectDto {
   @IsOptional()
   @IsInt()
   year_launched?: number;
-
-  @IsOptional()
-  @IsDateString()
-  date_established?: string;
 
   @IsOptional()
   @IsString()

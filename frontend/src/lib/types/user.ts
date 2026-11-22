@@ -30,5 +30,4 @@ export interface PendingUser {
 
 export interface ApproveUserDto {
     role_id: number;
-    department_id: number;
 }

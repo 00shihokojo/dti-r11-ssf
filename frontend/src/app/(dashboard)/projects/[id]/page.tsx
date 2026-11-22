@@ -110,7 +110,6 @@ export default function ProjectDetailsPage({ params }: { params: Promise<{ id: s
           status={(project.project_status?.status_name ?? "No Status") as any}
           filesCount={0}
           yearLaunched={project.year_launched}
-          dateEstablished={project.date_established}
           industry={project.industry}
           projectCost={project.project_cost}
           isAdminView={canEdit || canDelete}

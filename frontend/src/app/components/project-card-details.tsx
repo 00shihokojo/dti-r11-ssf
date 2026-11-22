@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   MoreVerticalIcon,
   PencilIcon,
@@ -12,6 +12,7 @@ import { DynamicButton } from "@/app/components/dynamic-buttons";
 import InputForms from "@/app/components/input-forms";
 import Dropdown, { type DropdownOption } from "@/app/components/dropdown";
 import { useUpdateProject } from "@/lib/mutations/projectMutation";
+import { useProjectStatuses } from "@/lib/queries/projectStatusQueries";
 
 /* =========================
    TYPES
@@ -35,7 +36,6 @@ export interface ProjectCardDetailsProps {
   | "No Status";
   filesCount: number;
   yearLaunched?: number | null;
-  dateEstablished?: string | null;
   industry?: string | null;
   projectCost?: number | null;
   isAdminView?: boolean;
@@ -60,7 +60,6 @@ export interface ProjectCardDetailsProps {
     | "No Status";
     filesCount: number;
     yearLaunched?: number | null;
-    dateEstablished?: string | null;
     industry?: string | null;
     projectCost?: number | null;
   }) => void;
@@ -76,17 +75,6 @@ function formatCurrency(value?: number | null) {
   }).format(value);
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
 /* =========================
    PROJECT CARD DETAILS COMPONENT
 ========================= */
@@ -99,7 +87,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
   status,
   filesCount,
   yearLaunched,
-  dateEstablished,
   industry,
   projectCost,
   isAdminView = false,
@@ -125,7 +112,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
     projectTitle,
     status,
     yearLaunched: yearLaunched ? String(yearLaunched) : "",
-    dateEstablished: dateEstablished ?? "",
     industry: industry ?? "",
     projectCost: projectCost !== null && projectCost !== undefined ? String(projectCost) : "",
   });
@@ -136,7 +122,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
     status,
     filesCount,
     yearLaunched,
-    dateEstablished,
     industry,
     projectCost,
   });
@@ -150,26 +135,14 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
     { id: "Davao Oriental", label: "DVR - Davao Oriental", value: "DVR" },
   ];
 
-  const statusOptions: DropdownOption[] = [
-    { id: "Approved", label: "Approved", value: "Approved" },
-    { id: "Established", label: "Established", value: "Established" },
-    { id: "Operational", label: "Operational", value: "Operational" },
-    {
-      id: "Partially Operational",
-      label: "Partially Operational",
-      value: "Partially Operational",
-    },
-    { id: "Non-Operational", label: "Non-Operational", value: "Non-Operational" },
-    { id: "Extended", label: "Extended", value: "Extended" },
-    { id: "Transferred", label: "Transferred", value: "Transferred" },
-    {
-      id: "Fully Transferred",
-      label: "Fully Transferred",
-      value: "Fully Transferred",
-    },
-    { id: "Disposed", label: "Disposed", value: "Disposed" },
-    { id: "No Status", label: "No Status", value: "No Status" },
-  ];
+    // Same source as the Add Project form: the statuses in the database (Manage Lists can add more)
+  const { data: statuses } = useProjectStatuses();
+  const statusOptions: DropdownOption[] = useMemo(() => {
+    const names = (statuses ?? []).map((s: any) => String(s.status_name));
+    // a project keeps showing its current status even if that status was deactivated later
+    if (status && !names.includes(status)) names.push(status);
+    return names.map((name) => ({ id: name, label: name, value: name }));
+  }, [statuses, status]);
 
   const editSsfNumber = `${editForm.year}-${editForm.region}-${editForm.province}-${editForm.code || "0000"}`;
 
@@ -183,7 +156,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
       projectTitle,
       status,
       yearLaunched: yearLaunched ? String(yearLaunched) : "",
-      dateEstablished: dateEstablished ?? "",
       industry: industry ?? "",
       projectCost: projectCost !== null && projectCost !== undefined ? String(projectCost) : "",
     });
@@ -194,11 +166,10 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
       status,
       filesCount,
       yearLaunched,
-      dateEstablished,
       industry,
       projectCost,
     });
-  }, [year, region, province, number, businessName, projectTitle, status, yearLaunched, dateEstablished, industry, projectCost, filesCount, ssfNumber]);
+  }, [year, region, province, number, businessName, projectTitle, status, yearLaunched, industry, projectCost, filesCount, ssfNumber]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -229,7 +200,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
       status: editForm.status,
       filesCount,
       yearLaunched: editForm.yearLaunched ? Number(editForm.yearLaunched) : null,
-      dateEstablished: editForm.dateEstablished || null,
       industry: editForm.industry || null,
       projectCost: editForm.projectCost ? Number(editForm.projectCost) : null,
     };
@@ -241,7 +211,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
           business_name: editForm.businessName,
           project_title: editForm.projectTitle,
           year_launched: updatedProject.yearLaunched ?? undefined,
-          date_established: updatedProject.dateEstablished ?? undefined,
           industry: updatedProject.industry ?? undefined,
           project_cost: updatedProject.projectCost ?? undefined,
         },
@@ -308,7 +277,7 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
               </div>
             </div>
 
-            {/* Additional Details Row: Year Launched, Date Established, Industry, Project Cost */}
+            {/* Additional Details Row: Year Launched, Industry, Project Cost */}
             <div className="self-stretch grid grid-cols-2 gap-5 pt-2">
               <div className="flex flex-col justify-start items-start gap-2">
                 <div
@@ -319,18 +288,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
                 </div>
                 <div className="self-stretch justify-start text-base font-semibold font-['Inter'] text-black">
                   {cardDetails.yearLaunched ?? "—"}
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-start items-start gap-2">
-                <div
-                  className="self-stretch justify-start text-sm font-semibold font-['Inter']"
-                  style={{ color: "#6D7380" }}
-                >
-                  Date Established
-                </div>
-                <div className="self-stretch justify-start text-base font-semibold font-['Inter'] text-black">
-                  {formatDate(cardDetails.dateEstablished)}
                 </div>
               </div>
 
@@ -579,16 +536,6 @@ export const ProjectCardDetails: React.FC<ProjectCardDetailsProps> = ({
                     setEditForm((current) => ({ ...current, yearLaunched: value }))
                   }
                   maxLength={4}
-                />
-                <InputField
-                  label="Date Established"
-                  name="dateEstablished"
-                  type="date"
-                  placeholder="YYYY-MM-DD"
-                  value={editForm.dateEstablished}
-                  onChange={(value) =>
-                    setEditForm((current) => ({ ...current, dateEstablished: value }))
-                  }
                 />
                 <InputField
                   label="Industry"
