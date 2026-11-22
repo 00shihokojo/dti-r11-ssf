@@ -7,7 +7,6 @@ export interface Project {
   business_name: string;
   project_title: string;
   year_launched?: number | null;
-  date_established?: string | null;
   industry?: string | null;
   project_cost?: number | null;
   created_at: string;
@@ -26,7 +25,6 @@ export interface CreateProjectDto {
   business_name: string;
   project_title: string;
   year_launched?: number;
-  date_established?: string;
   industry?: string;
   project_cost?: number;
   proposed_by?: string;

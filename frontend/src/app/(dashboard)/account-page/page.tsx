@@ -238,7 +238,7 @@ function AccountPageContent() {
   // Approve modal state
   const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
   const [approvingAccount, setApprovingAccount] = useState<AccountRecord | null>(null);
-  const [approveFormData, setApproveFormData] = useState({ department: "", permission: "" });
+  const [approveFormData, setApproveFormData] = useState({ permission: "" });
   const [approveFormErrors, setApproveFormErrors] = useState<Record<string, string>>({});
 
   // Reject confirmation state
@@ -280,10 +280,9 @@ function AccountPageContent() {
     return canBeSuperadmin ? ["Superadmin", "Admin", "Guest"] : PERMISSION_OPTIONS;
   }, [editingId, editingAccount, modalFormData.department]);
 
-  const approvePermissionOptions: Permission[] =
-    approveFormData.department === "Regional Office"
-      ? ["Superadmin", "Admin", "Guest"]
-      : PERMISSION_OPTIONS;
+  // The department follows the designation chosen at registration (never the Regional Office), so Superadmin
+  // cannot be granted on approval: move the account to the Regional Office through Edit first.
+  const approvePermissionOptions: Permission[] = PERMISSION_OPTIONS;
 
   const [toasts, setToasts] = useState<ToastProps[]>([]);
 
@@ -456,7 +455,7 @@ function AccountPageContent() {
   // Approve / Reject open-close handlers
   const openApproveModal = useCallback((account: AccountRecord) => {
     setApprovingAccount(account);
-    setApproveFormData({ department: "", permission: "" });
+    setApproveFormData({ permission: "" });
     setApproveFormErrors({});
     setIsApproveModalOpen(true);
   }, []);
@@ -464,7 +463,7 @@ function AccountPageContent() {
   const closeApproveModal = useCallback(() => {
     setIsApproveModalOpen(false);
     setApprovingAccount(null);
-    setApproveFormData({ department: "", permission: "" });
+    setApproveFormData({ permission: "" });
     setApproveFormErrors({});
   }, []);
 
@@ -699,16 +698,7 @@ function AccountPageContent() {
   const handleApproveFormChange = useCallback(
     (field: string, value: string) => {
       setApproveFormData((prev) => {
-        const next = { ...prev, [field]: value };
-        // Superadmin requires the Regional Office; force a re-pick instead of a 400
-        if (
-          field === "department" &&
-          value !== "Regional Office" &&
-          prev.permission === "Superadmin"
-        ) {
-          next.permission = "";
-        }
-        return next;
+        return { ...prev, [field]: value };
       });
       if (approveFormErrors[field]) {
         setApproveFormErrors((prev) => {
@@ -728,7 +718,6 @@ function AccountPageContent() {
     ) return;
 
     const errors: Record<string, string> = {};
-    if (!approveFormData.department) errors.department = "Please select a department.";
     if (!approveFormData.permission) errors.permission = "Please select a permission level.";
     if (Object.keys(errors).length > 0) {
       setApproveFormErrors(errors);
@@ -740,8 +729,6 @@ function AccountPageContent() {
         id: Number(approvingAccount.id),
         dto: {
           role_id: ROLE_MAP[approveFormData.permission as keyof typeof ROLE_MAP],
-          department_id:
-            DEPARTMENT_MAP[approveFormData.department as keyof typeof DEPARTMENT_MAP],
         },
       });
 
@@ -1195,36 +1182,12 @@ function AccountPageContent() {
             secondaryButtonDisabled={approveUserMutation.isPending}
           >
             <p className="text-sm text-[#667085] mb-2">
-              Assign a department and permission level for{" "}
+              Assign a permission level for{" "}
               <span className="font-semibold text-[#182286]">
                 {splitName(approvingAccount.firstName, approvingAccount.lastName)}
               </span>{" "}
               ({approvingAccount.username}).
             </p>
-
-            <div>
-              <label
-                className="block mb-2 text-[16px] font-semibold leading-none"
-                style={{ color: "#002075", fontFamily: "Inter" }}
-              >
-                Department <span className="text-red-600">*</span>
-              </label>
-              <Dropdown
-                options={DEPARTMENT_OPTIONS.map((dept) => ({
-                  id: dept,
-                  label: dept,
-                  value: dept,
-                }))}
-                placeholder="Select department"
-                selectedValue={approveFormData.department}
-                onSelect={(opt) =>
-                  handleApproveFormChange("department", String(opt.value))
-                }
-                disabled={approveUserMutation.isPending}
-                error={approveFormErrors.department}
-                variant="secondary"
-              />
-            </div>
 
             <div>
               <label

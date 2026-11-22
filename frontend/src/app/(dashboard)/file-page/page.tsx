@@ -59,7 +59,6 @@ interface ProjectDetails {
     | "No Status";
   filesCount: number;
   yearLaunched?: number | null;
-  dateEstablished?: string | null;
   industry?: string | null;
   projectCost?: number | null;
 }
@@ -330,7 +329,6 @@ export default function FilePage() {
         businessName: realProject.business_name,
         projectTitle: realProject.project_title,
         yearLaunched: realProject.year_launched,
-        dateEstablished: realProject.date_established,
         industry: realProject.industry,
         projectCost: realProject.project_cost,
       }));
@@ -904,7 +902,6 @@ export default function FilePage() {
               status={projectDetails.status as ProjectDetails["status"]}
               filesCount={projectDetails.filesCount}
               yearLaunched={projectDetails.yearLaunched}
-              dateEstablished={projectDetails.dateEstablished}
               industry={projectDetails.industry}
               projectCost={projectDetails.projectCost}
               isAdminView={userRole === "Admin"}

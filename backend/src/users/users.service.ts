@@ -29,6 +29,16 @@ export class UsersService {
     8: 3,    // Davao Occidental Provincial Office -> Davao Occidental
     9: 2,    // Davao de Oro Provincial Office -> Davao de Oro
   };
+  // The designation picked at registration is a province; its office is the account's department.
+  private readonly PROVINCE_DEPARTMENT: Record<number, number> = {
+    1: 4, // Davao City -> Davao City Field Office
+    2: 9, // Davao de Oro -> Davao de Oro Provincial Office
+    3: 8, // Davao Occidental -> Davao Occidental Provincial Office
+    4: 7, // Davao Oriental -> Davao Oriental Provincial Office
+    5: 5, // Davao del Sur -> Davao del Sur Provincial Office
+    6: 6, // Davao del Norte -> Davao del Norte Provincial Office
+  };
+
   constructor(
     private readonly notificationsService: NotificationsService,
     private readonly mailService: MailService,
@@ -254,7 +264,7 @@ export class UsersService {
         last_name: dto.last_name,
         password_hash: passwordHash,
         role_id: this.DEFAULT_ROLE_ID,
-        department_id: 10,
+        department_id: this.PROVINCE_DEPARTMENT[dto.province_id] ?? null,
         province_id: dto.province_id,
         email: dto.email.trim().toLowerCase(),
         user_status_id: this.PENDING_VERIFICATION_STATUS_ID,
@@ -296,7 +306,7 @@ export class UsersService {
 
   async approveUser(
     userId: number,
-    dto: { role_id: number; department_id: number },
+    dto: { role_id: number },
     performedBy: number,
   ) {
     const ALLOWED_APPROVAL_ROLES = [1, 2, 3]; // Superadmin, Admin, Guest
@@ -305,10 +315,22 @@ export class UsersService {
       throw new BadRequestException('Invalid role.');
     }
 
+    // The department already belongs to the account: it was set from the designation at registration
+    const { data: account, error: accountError } = await supabase
+      .from(this.table)
+      .select('department_id, province_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (accountError) throw new Error(accountError.message);
+    if (!account) throw new NotFoundException('User not found');
+
+    const departmentId =
+      account.department_id ?? this.PROVINCE_DEPARTMENT[account.province_id] ?? null;
+
     // Same rule as promotion through Edit
     if (
       dto.role_id === this.SUPERADMIN_ROLE_ID &&
-      dto.department_id !== this.REGIONAL_OFFICE_DEPARTMENT_ID
+      departmentId !== this.REGIONAL_OFFICE_DEPARTMENT_ID
     ) {
       throw new BadRequestException(
         'Only users assigned to the Regional Office can be Superadmin.',
@@ -328,8 +350,7 @@ export class UsersService {
       .update({
         user_status_id: 1, // Active
         role_id: dto.role_id,
-        department_id: dto.department_id,
-        province_id: this.DEPARTMENT_PROVINCE[dto.department_id] ?? null,
+        department_id: departmentId,
       })
       .eq('user_id', userId)
       .select()

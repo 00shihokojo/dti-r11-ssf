@@ -77,7 +77,6 @@ const MANAGEMENT_ITEMS: SidebarItem[] = [
 ];
 
 const MONITORING_ITEMS: SidebarItem[] = [
-  { label: "Reports", href: "/approved-status-page", icon: FiFileText },
   { label: "Activity Logs", href: "/activity-log-page", icon: FiClock },
   { label: "Accomplishment", href: "/reports", icon: FiBarChart2 },
 ];
